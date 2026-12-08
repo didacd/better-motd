@@ -74,7 +74,7 @@ main() {
 
     if [[ -z $renderer ]]; then
         renderer=$staging/10-system-login
-        curl -fsSL 'https://raw.githubusercontent.com/OWNER/better-motd/v0.1.0/10-system-login' -o "$renderer"
+        curl -fsSL 'https://raw.githubusercontent.com/didacd/better-motd/v0.1.0/10-system-login' -o "$renderer"
     fi
     if [[ $mode == 0755 ]]; then
         cat -- "$renderer" > "$staging/motd"

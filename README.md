@@ -5,10 +5,8 @@
 Ubuntu, Debian, RHEL, Fedora, and Arch Linux with PAM MOTD enabled.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/OWNER/better-motd/v0.1.0/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/didacd/better-motd/v0.1.0/install.sh | sudo bash
 ```
-
-Replace `OWNER` here and in `install.sh` before tagging `v0.1.0`.
 
 Custom notice: edit `/etc/better-motd/notice`, then reinstall.
 
