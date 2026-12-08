@@ -1,0 +1,91 @@
+#!/bin/bash
+# Managed by Better MOTD
+
+notice=/etc/better-motd/notice
+
+show_notice() {
+    local LC_ALL=C
+    local host short_name domain='' generated item line color width=0 border
+    local left right plain=${1:-}
+    local bold_red=$'\e[1;31m' red=$'\e[0;31m' yellow=$'\e[1;33m'
+    local cyan=$'\e[0;36m' green=$'\e[1;32m' white=$'\e[1;37m' reset=$'\e[0m'
+    local heading='Better MOTD - System notice'
+    local warning='W A R N I N G'
+    local system_label='System:     ' time_label='Generated:  '
+    local -a custom lines colors
+    local -a message=(
+        'WHITE|You are accessing a restricted, private system.'
+        'RED|Unauthorized access, use, or modification is strictly prohibited'
+        'RED|and may subject you to criminal and civil penalties.'
+        'NONE|'
+        'YELLOW|All activities on this system are logged and continuously'
+        'YELLOW|monitored. Disconnect IMMEDIATELY if you are not authorized.'
+    )
+
+    host=$(hostname -f 2>/dev/null) || host=$(uname -n 2>/dev/null)
+    host=${host//[[:cntrl:]]/}
+    host=${host:-unknown}
+    short_name=${host%%.*}
+    if [[ $host == *.* ]]; then domain=".${host#*.}"; fi
+    generated=$(date '+%A, %b %d, %Y %H:%M:%S')
+
+    if [[ -r $notice ]]; then
+        mapfile -t custom < "$notice" || return 1
+        message=()
+        for line in "${custom[@]}"; do message+=("WHITE|$line"); done
+    fi
+
+    for item in "${message[@]}"; do
+        line=${item#*|}
+        lines+=("${line//[[:cntrl:]]/}")
+        case ${item%%|*} in
+            BOLD_RED) color=$bold_red ;;
+            RED) color=$red ;;
+            YELLOW) color=$yellow ;;
+            CYAN) color=$cyan ;;
+            GREEN) color=$green ;;
+            WHITE) color=$white ;;
+            *) color='' ;;
+        esac
+        colors+=("$color")
+    done
+
+    # shortcut: use plain text for non-ASCII or long lines instead of calculating terminal column widths.
+    for line in "$warning" "$system_label$host" "$time_label$generated" "${lines[@]}"; do
+        if [[ $line == *[![:print:]]* || ${#line} -gt 72 ]]; then
+            plain=--plain
+        fi
+        if (( ${#line} > width )); then width=${#line}; fi
+    done
+
+    if [[ $plain == --plain || -n ${NO_COLOR:-} ]]; then
+        printf '%s\n' "$heading" "$warning" "$system_label$host" "$time_label$generated" '' "${lines[@]}"
+        return
+    fi
+
+    printf -v border '%*s' "$((width + 4))" ''
+    border=${border// /─}
+    left=$(( (width + 4 - ${#warning}) / 2 ))
+    right=$(( width + 4 - ${#warning} - left ))
+    printf '%s╭%s╮%s\n' "$bold_red" "$border" "$reset"
+    printf '%s│%*s%s%*s│%s\n' "$bold_red" "$left" '' "$warning" "$right" '' "$reset"
+    printf '%s├%s┤%s\n' "$bold_red" "$border" "$reset"
+    printf '%s│%s  %s%s%s%s%s%s%s%*s  %s│%s\n' "$bold_red" "$reset" \
+        "$yellow" "$system_label" "$green" "$short_name" "$white" "$domain" "$reset" \
+        "$((width - ${#system_label} - ${#host}))" '' "$bold_red" "$reset"
+    printf '%s│%s  %s%s%s%s%s%*s  %s│%s\n' "$bold_red" "$reset" \
+        "$yellow" "$time_label" "$cyan" "$generated" "$reset" \
+        "$((width - ${#time_label} - ${#generated}))" '' "$bold_red" "$reset"
+    printf '%s├%s┤%s\n' "$bold_red" "$border" "$reset"
+    for item in "${!lines[@]}"; do
+        line=${lines[item]}
+        printf '%s│%s  %s%s%s%*s  %s│%s\n' "$bold_red" "$reset" \
+            "${colors[item]}" "$line" "$reset" "$((width - ${#line}))" '' "$bold_red" "$reset"
+    done
+    printf '%s╰%s╯%s\n\n' "$bold_red" "$border" "$reset"
+}
+
+case $#:${1:-} in
+    0:|1:--plain) show_notice "$@" ;;
+    *) printf 'Usage: %s [--plain]\n' "$0" >&2; exit 2 ;;
+esac
